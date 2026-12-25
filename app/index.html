@@ -1,24 +1,237 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Spot personal-trading exceptions faster in Kroll's compliance testing for fund clients</title>
+  <title>Exception screen for personal-trading tests</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --page: #f0f2f5; --panel: #fff; --text: #1c1e21; --text-2: #65676b; --line: #e4e6eb; --blue: #0866ff; }
+    /* Hub design master tokens (templates/design/tokens.css). Accent: Kroll navy. */
+    :root {
+      --font: "Figtree", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --bg: #f1f4f7; --surface: #fff; --surface-2: #e9eef2; --line: rgba(5, 54, 89, .1); --line-strong: #ccd3db;
+      --text: #0a1317; --text-2: #445564; --text-3: #5f6f7d;
+      --accent: #14487f; --accent-ink: #fff; --accent-soft: #e3ecf6;
+      --pos: #0d7a24; --pos-soft: #dff2e3; --warn: #753f07; --warn-soft: #fbf0d0; --neg: #b3112e; --neg-soft: #fbe3e6;
+      --today: #a4b0bc; --track: #e1e6eb; --focus: #0064e0;
+      --stage: #0a1317; --on-stage: #fff; --on-stage-2: rgba(255, 255, 255, .64); --stage-line: rgba(255, 255, 255, .14); --stage-accent: #8fbbea;
+      --shadow-low: 0 1px 1px rgba(0, 0, 0, .1), 0 2px 8px rgba(0, 0, 0, .1);
+      --shadow-med: 0 1px 2px rgba(0, 0, 0, .1), 0 2px 12px rgba(0, 0, 0, .1);
+      --shadow-high: 0 2px 2px rgba(0, 0, 0, .1), 0 8px 24px rgba(0, 0, 0, .1);
+      --shadow-device: 0 12px 24px rgba(0, 0, 0, .2), 0 40px 80px rgba(0, 0, 0, .35);
+      --r-inner: 8px; --r-el: 12px; --r-con: 16px;
+      --panel: var(--surface); --bar: #26303d;
+      /* the phone keeps Kroll's own light look in both themes */
+      --k-navy: #14487f; --k-green: #43b049; --k-bg: #f3f5f8; --k-text: #1b2533; --k-text-2: #5b6676; --k-line: #e2e6ec;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111112; --surface: #1f1f22; --surface-2: #28292c; --line: rgba(242, 244, 246, .1); --line-strong: #494d53;
+      --text: #dfe2e5; --text-2: #b0b5bb; --text-3: #8f959d;
+      --accent: #4f8fd6; --accent-ink: #fff; --accent-soft: #1a2a3d;
+      --pos: #5cc08f; --pos-soft: #16291e; --warn: #f2c00b; --warn-soft: #2e2711; --neg: #ff8a93; --neg-soft: #3a1d20;
+      --today: #6f747c; --track: #2c2e33; --focus: #3e9efb; --stage: #000; --bar: #090b10;
+      --shadow-low: 0 1px 1px rgba(0, 0, 0, .2), 0 2px 8px rgba(0, 0, 0, .2);
+      --shadow-med: 0 1px 2px rgba(0, 0, 0, .2), 0 2px 12px rgba(0, 0, 0, .2);
+    }
     * { box-sizing: border-box; }
-    body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: var(--text); background: var(--page); }
-    header, main, footer { max-width: 960px; margin: 0 auto; padding: 0 20px; }
-    header { display: flex; align-items: center; gap: 12px; padding-top: 24px; }
-    h1 { font-size: 22px; margin: 0; flex: 1; }
-    .panel { background: var(--panel); border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.12); padding: 20px; margin: 16px 0; }
-    .btn { border: 0; border-radius: 6px; padding: 8px 12px; font: 600 14px system-ui, sans-serif; background: var(--line); cursor: pointer; }
-    .btn-blue { background: var(--blue); color: #fff; }
-    footer { color: var(--text-2); font-size: 13px; padding-bottom: 32px; }
-    dialog { border: 0; border-radius: 10px; padding: 24px; width: min(440px, calc(100vw - 32px)); max-width: none; box-sizing: border-box; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/20px var(--font); }
+    button, select, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .num { font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar .wrap { display: flex; align-items: center; gap: 12px; min-height: 60px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+    .mark { width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+    .topbar h1 { font-size: 17px; line-height: 24px; font-weight: 600; margin: 0; }
+    .topbar .sub { color: var(--text-2); font-size: 12px; padding-left: 12px; border-left: 1px solid var(--line-strong); }
+    .topbar .actions { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-inner); height: 36px; padding: 0 16px; cursor: pointer; font-size: 14px; font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+    .btn:hover { background: var(--surface-2); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-accent:hover { background: var(--accent); filter: brightness(1.08); }
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 13px; }
+
+    .switch { position: relative; width: 32px; height: 18px; border-radius: 9px; border: 0; padding: 0; background: var(--line-strong); cursor: pointer; flex: none; }
+    .switch .knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+    @media (prefers-reduced-motion: no-preference) { .switch .knob { transition: transform .175s cubic-bezier(.24, 1, .4, 1); } }
+    .switch[aria-checked="true"] { background: var(--accent); }
+    .switch[aria-checked="true"] .knob { transform: translateX(14px); }
+    .theme { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+
+    /* the stage: the one dark band */
+    .stage { background: var(--stage); color: var(--on-stage); }
+    .stage .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 620px); gap: 48px; align-items: center; padding-top: 56px; padding-bottom: 56px; }
+    .kicker { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 20px; padding: 4px 12px; border: 1px solid var(--stage-line); border-radius: 99px; font-size: 12px; color: var(--on-stage-2); }
+    .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--stage-accent); }
+    .headline { font-size: 42px; line-height: 52px; font-weight: 400; letter-spacing: -.02em; margin: 0 0 24px; max-width: 540px; }
+    .stat { display: flex; align-items: center; gap: 14px; margin: 0; min-height: 52px; }
+    .stat b { font-size: 42px; line-height: 52px; font-weight: 400; letter-spacing: -.02em; color: var(--stage-accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .stat span { font-size: 14px; font-weight: 500; }
+    .stat small { display: block; font-size: 12px; color: var(--on-stage-2); font-weight: 400; }
+    .story { background: var(--surface); color: var(--text); border-radius: var(--r-con); box-shadow: var(--shadow-med); padding: 20px 24px; display: grid; gap: 16px; }
+    .flow-row { display: grid; grid-template-columns: 48px 1fr; gap: 8px; align-items: start; }
+    .flow-row + .flow-row { border-top: 1px solid var(--line); padding-top: 16px; }
+    .flow-label { font-size: 12px; font-weight: 600; color: var(--text-2); padding-top: 4px; }
+    .flow-label.fix { color: var(--pos); }
+    .flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; row-gap: 12px; }
+    .flow li { position: relative; padding: 30px 12px 0 0; font-size: 12px; line-height: 16px; font-weight: 500; flex: 1 1 0; min-width: 84px; max-width: 150px; }
+    .flow li::before { content: ""; position: absolute; top: 0; left: 0; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); box-sizing: border-box; }
+    .flow li::after { content: ""; position: absolute; top: 11px; left: 30px; right: 6px; height: 2px; border-radius: 1px; background: var(--line-strong); }
+    .flow li:last-child::after { display: none; }
+    .flow li.bad { color: var(--neg); } .flow li.bad::before { border-color: var(--neg); background: var(--neg-soft); }
+    .flow li.bad::after { background: var(--neg); opacity: .5; }
+    .flow li.new { font-weight: 700; } .flow li.new::before { background: var(--text); border-color: var(--text); }
+    .flow li.good { color: var(--pos); font-weight: 700; } .flow li.good::before { background: var(--pos); border-color: var(--pos); }
+    .flow-note { margin: 0 0 0 56px; font-size: 12px; color: var(--text-2); min-height: 16px; }
+
+    .switchbar { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 32px 0 12px; }
+    .viewswitch { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; box-shadow: var(--shadow-low); }
+    .viewswitch .side { color: var(--text-2); cursor: pointer; }
+    .viewswitch .side.on { color: var(--text); font-weight: 600; }
+    .live { margin: 0 0 20px; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 8px; }
+    .live b { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #0d8626; box-shadow: 0 0 0 4px var(--pos-soft); }
+    main { padding-bottom: 64px; }
+    .side-tag { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 2px 10px; margin-bottom: 10px; background: var(--accent-soft); color: var(--accent); }
+    [data-theme="dark"] .side-tag { color: #9cc3ff; }
+    .team .side-tag { background: var(--surface-2); color: var(--text); }
+    h2 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0 0 12px; }
+
+    /* customer side: the phone first, the controls beside it */
+    .cust:not([hidden]) { display: grid; grid-template-columns: 376px minmax(0, 520px); gap: 56px; align-items: start; }
+    .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-inner); overflow: hidden; background: var(--surface); }
+    .seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .seg label { padding: 7px 14px; cursor: pointer; font-size: 14px; font-weight: 500; }
+    .seg label + input + label { border-left: 1px solid var(--line-strong); }
+    .seg input:checked + label { background: var(--accent); color: var(--accent-ink); }
+    .seg input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: -2px; }
+    .howto { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-el); box-shadow: var(--shadow-low); padding: 14px 16px 14px 64px; min-height: 72px; font-size: 15px; font-weight: 500; margin: 16px 0; }
+    .howto::before { content: ""; position: absolute; left: 16px; top: 16px; width: 36px; height: 36px; border-radius: 9px; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='20' x='5' y='2' rx='2' ry='2'/%3E%3Cpath d='M12 18h.01'/%3E%3C/svg%3E") center / 18px no-repeat; }
+    .howto b { display: block; font-size: 12px; color: var(--accent); font-weight: 600; margin-bottom: 2px; }
+    [data-theme="dark"] .howto b { color: #9cc3ff; }
+    .compare { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-el); overflow: hidden; }
+    .compare th, .compare td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+    .compare th { font-size: 12px; color: var(--text-2); font-weight: 600; }
+    .compare td.n, .compare th.n { text-align: right; font-variant-numeric: tabular-nums; }
+    .compare tr:last-child td { border-bottom: 0; }
+    .compare .win { color: var(--pos); font-weight: 600; }
+
+    /* the phone: Kroll client portal look, always light */
+    .phone { position: relative; width: 360px; height: 720px; border: 8px solid #0d0d0f; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column; background: var(--k-bg); color: var(--k-text); box-shadow: var(--shadow-device); }
+    .phone > * { flex-shrink: 0; }
+    .ph-status { display: flex; justify-content: space-between; padding: 8px 20px 4px; font-size: 12px; font-weight: 700; background: #fff; color: #1d1d1f; }
+    .appbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 12px; background: #fff; border-bottom: 1px solid var(--k-line); }
+    .appbar img { height: 18px; width: auto; display: block; }
+    .appbar span { font-size: 12px; font-weight: 600; color: var(--k-text-2); }
+    .ph-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .screen { padding: 14px 12px; display: grid; gap: 10px; align-content: start; }
+    .kcard { background: #fff; border-radius: 12px; padding: 14px; display: grid; gap: 8px; }
+    .kcard h3 { margin: 0; font-size: 17px; line-height: 22px; }
+    .kcard p { margin: 0; font-size: 13px; line-height: 18px; color: var(--k-text-2); }
+    .kpill { justify-self: start; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 2px 8px; }
+    .kpill.done { background: #e3f3e4; color: #1f6b28; }
+    .kpill.wait { background: #fdf1d6; color: #7a4a00; }
+    .kbig { font-size: 28px; line-height: 32px; font-weight: 700; color: var(--k-navy); font-variant-numeric: tabular-nums; }
+    .kbtn { border: 0; border-radius: 8px; padding: 12px; font-weight: 600; font-size: 15px; background: var(--k-navy); color: #fff; cursor: pointer; width: 100%; }
+    .kbtn.ghost { background: #fff; color: var(--k-navy); border: 1px solid var(--k-navy); }
+    .kback { background: none; border: 0; padding: 2px 0; color: var(--k-navy); font-weight: 600; font-size: 13px; cursor: pointer; justify-self: start; }
+    .phone :focus-visible { outline: 2px solid var(--k-navy); outline-offset: 2px; }
+    .exlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .ex { width: 100%; text-align: left; background: #fff; border: 0; border-radius: 12px; padding: 12px 14px; cursor: pointer; display: grid; gap: 4px; color: var(--k-text); }
+    .ex .top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; }
+    .ex .line { font-size: 12.5px; line-height: 17px; color: var(--k-text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .ex.ok { box-shadow: inset 3px 0 0 #2e8b3a; }
+    .ktype { font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; background: #e8eef6; color: var(--k-navy); white-space: nowrap; }
+    .ktype.code { background: #eceff3; color: #4a5361; font-family: ui-monospace, Menlo, monospace; }
+    .kfacts { display: grid; gap: 6px; font-size: 13px; }
+    .kfacts div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--k-line); padding-top: 6px; }
+    .kfacts span:last-child { color: var(--k-text-2); text-align: right; }
+    .knote { background: #fdf1d6; color: #7a4a00; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 17px; }
+    .kok { background: #e3f3e4; color: #1f6b28; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 600; }
+    .ph-more { padding: 0 12px 16px; display: grid; gap: 10px; }
+    .ph-more h4 { margin: 0; font-size: 14px; }
+    .ph-li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; border-top: 1px solid var(--k-line); padding-top: 8px; }
+    .ph-li span:last-child { color: var(--k-text-2); font-size: 12px; }
+    .ph-nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #fff; border-top: 1px solid rgba(0, 0, 0, .08); padding: 8px 0 10px; font-size: 11px; color: #6b6b72; text-align: center; }
+    .ph-nav .on { color: var(--k-navy); font-weight: 700; }
+    @media (prefers-reduced-motion: no-preference) { .pulse { animation: nudge 1.6s ease-in-out infinite; } }
+    @keyframes nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(20, 72, 127, .5); } 50% { box-shadow: 0 0 0 6px rgba(20, 72, 127, 0); } }
+
+    /* team side */
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-con); overflow: hidden; }
+    .panel + .panel { margin-top: 16px; }
+    .panel-bar { background: var(--bar); color: #fff; padding: 10px 18px; font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .panel-bar span { font-weight: 400; opacity: .8; }
+    .panel-body { padding: 18px; }
+    .src-note { margin: 0 0 16px; padding: 8px 10px; background: var(--warn-soft); color: var(--warn); border-radius: var(--r-inner); font-size: 13px; min-height: 36px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 16px 36px; align-items: flex-start; margin-bottom: 18px; }
+    .lbl { font-weight: 600; font-size: 14px; margin-bottom: 6px; display: block; }
+    input[type=range] { width: 280px; max-width: 100%; accent-color: var(--accent); }
+    fieldset { border: 0; padding: 0; margin: 0; }
+    legend { font-weight: 600; font-size: 14px; margin-bottom: 6px; padding: 0; }
+    .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+    .checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .checks input { accent-color: var(--accent); width: 16px; height: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+    .kpi { padding: 14px 14px 4px 0; min-width: 0; }
+    .kpi + .kpi { padding-left: 16px; border-left: 1px solid var(--line); }
+    .kpi .label { font-size: 13px; color: var(--text-2); }
+    .kpi b { display: block; font-size: 29px; line-height: 36px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .meter { display: grid; gap: 4px; margin: 6px 0; font-size: 12px; color: var(--text-2); }
+    .meter div { display: grid; grid-template-columns: 64px 1fr 44px; align-items: center; gap: 8px; }
+    .meter i { display: block; height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+    .meter i s { display: block; height: 100%; background: var(--today); }
+    .meter div:first-child i s { background: var(--accent); }
+    .meter em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+    .list-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 10px; }
+    .list-head h2 { margin: 0; }
+    .list-head p { margin: 0; color: var(--text-2); font-size: 13px; }
+    .table-wrap { max-height: 560px; overflow-y: auto; min-height: 200px; }
+    table.q { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    table.q th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 6px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+    table.q td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .sub { color: var(--text-2); font-size: 12px; }
+    .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin: 0 4px 3px 0; white-space: nowrap; background: var(--surface-2); color: var(--text); }
+    .badge.red { background: var(--neg-soft); color: var(--neg); }
+    .badge.amber { background: var(--warn-soft); color: var(--warn); }
+    .badge.green { background: var(--pos-soft); color: var(--pos); }
+    .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+    .empty { color: var(--text-2); padding: 24px 0; text-align: center; }
+    .verify p { margin: 0 0 8px; font-size: 14px; color: var(--text-2); }
+    .verify ul { margin: 0; padding-left: 18px; font-size: 14px; }
+    .verify li { margin-bottom: 4px; }
+    .verify a { color: var(--accent); font-weight: 600; }
+    [data-theme="dark"] .verify a { color: #9cc3ff; }
+    dialog { background: var(--panel); color: var(--text); border: 0; border-radius: var(--r-con); padding: 24px; width: min(440px, calc(100vw - 32px)); max-width: none; box-shadow: var(--shadow-high); }
     dialog dt { font-weight: 600; margin-top: 10px; } dialog dd { margin: 2px 0 0; color: var(--text-2); }
-    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+    @media (max-width: 1000px) { .stage .wrap { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 40px; padding-bottom: 40px; } .headline { font-size: 32px; line-height: 40px; } }
+    @media (max-width: 960px) { .cust:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 24px; } .phone { margin: 0 auto; } }
+    @media (max-width: 760px) {
+      .stats { grid-template-columns: 1fr; }
+      .kpi + .kpi { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+      .hide-sm { display: none; }
+      table.q td, table.q th { padding: 8px 4px; }
+    }
+    @media (max-width: 600px) {
+      .wrap { padding: 0 12px; }
+      .topbar .sub { display: none; }
+      .topbar .actions { margin-left: 0; width: 100%; }
+      .stat b { font-size: 32px; line-height: 40px; }
+      .flow li { min-width: 72px; }
+      .flow-note { margin-left: 0; }
+      .phone { width: 100%; max-width: 360px; height: 680px; }
+      .viewswitch { gap: 8px; padding: 8px 12px; font-size: 13px; }
+      .viewswitch .side { white-space: nowrap; }
+      .panel-body { padding: 12px; }
+      .compare th, .compare td { padding: 8px 10px; }
+    }
   </style>
   <script>
     // Live site only (*.vercel.app): the data comes from /api/data and usage goes to PostHog. Locally and in
@@ -40,44 +253,345 @@
       };
       document.head.append(s);
     }
+    document.documentElement.dataset.theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
   </script>
 </head>
 <body>
-  <header>
-    <h1>Spot personal-trading exceptions faster in Kroll's compliance testing for fund clients</h1>
-    <button class="btn" id="about">About</button>
-    <button class="btn btn-blue" id="g-start">Guide me</button>
+  <header class="topbar">
+    <div class="wrap">
+      <span class="mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <h1>Exception screen</h1>
+      <span class="sub">Prototype for Kroll compliance consulting, synthetic data</span>
+      <div class="actions">
+        <span class="theme">Dark theme <button class="switch" id="themetoggle" role="switch" aria-checked="false" aria-label="Dark theme"><span class="knob"></span></button></span>
+        <button class="btn btn-accent" id="g-start">Guide me</button>
+        <button class="btn" id="about">About</button>
+      </div>
+    </div>
   </header>
-  <main>
-    <section class="panel" id="app">
-      <!-- The prototype: one screen, real inputs that recompute results from the data in this folder. -->
-    </section>
-  </main>
+
+  <section class="stage" aria-label="The finding">
+    <div class="wrap">
+      <div>
+        <p class="kicker">Quarterly personal-trading test, one fund client</p>
+        <h2 class="headline">Test every trade, then review only the flags</h2>
+        <p class="stat"><b id="h-hours">&nbsp;</b><span>analyst hours per quarterly test<small id="h-sub">&nbsp;</small></span></p>
+      </div>
+      <section class="story" aria-label="The problem and the fix">
+        <div class="flow-row">
+          <span class="flow-label">Today</span>
+          <ol class="flow">
+            <li>Pull platform exports</li><li>Check every 4th trade by hand</li><li class="bad" id="f-missed">Most exceptions never tested</li><li class="bad">Client gets codes, no reasons</li>
+          </ol>
+        </div>
+        <div class="flow-row">
+          <span class="flow-label fix">Fix</span>
+          <ol class="flow">
+            <li>Pull platform exports</li><li class="new">Rules and anomaly flag test every trade</li><li>Analyst confirms each flag</li><li class="good">Client reads one line per exception</li>
+          </ol>
+        </div>
+        <p class="flow-note" id="flow-note"></p>
+      </section>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="switchbar">
+      <div class="viewswitch">
+        <span class="side side-c on" data-view="cust">Client view</span>
+        <button class="switch" id="viewtoggle" role="switch" aria-checked="false" aria-label="Show the Kroll team view"><span class="knob"></span></button>
+        <span class="side side-t" data-view="team">Kroll team view</span>
+      </div>
+    </div>
+    <p class="live"><span class="live-dot" aria-hidden="true"></span><b>Live prototype</b> <span id="live-hint">The fund's compliance officer opens the Q3 test results.</span></p>
+
+    <main>
+      <section class="cust" id="cust" aria-labelledby="cust-title">
+        <div class="phone">
+          <div class="ph-status" aria-hidden="true"><span>9:41</span><span>82%</span></div>
+          <div class="appbar"><img src="logo.png" alt="Kroll" width="97" height="18"><span>Compliance portal</span></div>
+          <div class="ph-scroll"><div class="screen" id="screen" aria-live="polite"></div>
+            <div class="ph-more" aria-hidden="true">
+              <div class="kcard"><h4>Other compliance work this year</h4>
+                <div class="ph-li"><span>Gifts and entertainment test</span><span>Scheduled</span></div>
+                <div class="ph-li"><span>Annual compliance review</span><span>In planning</span></div>
+                <div class="ph-li"><span>Electronic communications review</span><span>Scheduled</span></div></div>
+              <div class="kcard"><h4>Your Kroll team</h4><p>Engagement manager and analyst, Compliance Consulting</p></div>
+            </div></div>
+          <div class="ph-nav" aria-hidden="true"><span>Home</span><span class="on">Testing</span><span>Filings</span><span>Messages</span></div>
+        </div>
+        <div>
+          <span class="side-tag">Client view</span>
+          <h2 id="cust-title">The compliance officer reads the Q3 results</h2>
+          <div class="seg" role="radiogroup" aria-label="Version of the portal">
+            <input type="radio" name="mode" id="m-new" value="new" checked><label for="m-new">With the exception screen</label>
+            <input type="radio" name="mode" id="m-today" value="today"><label for="m-today">Today</label>
+          </div>
+          <div class="howto" id="howto" aria-live="polite"></div>
+          <table class="compare" aria-label="Today against the exception screen">
+            <thead><tr><th>Q3 test, one client</th><th class="n">Today</th><th class="n">With the screen</th></tr></thead>
+            <tbody id="compare"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="team" id="team" aria-labelledby="t-title" hidden>
+        <span class="side-tag">Kroll team view</span>
+        <div class="panel">
+          <div class="panel-bar">Q3 2026 personal-trading test <span id="updated">internal</span></div>
+          <div class="panel-body">
+            <h2 id="t-title">What the engine flags, and what it costs to review</h2>
+            <p class="src-note" id="src-note">Synthetic, not Kroll or client data.</p>
+            <div class="controls">
+              <div>
+                <label class="lbl" for="top-range">Anomaly flag: top <span id="top-v">2</span>% of trades</label>
+                <input type="range" id="top-range" min="0" max="5" step="0.5" value="2">
+              </div>
+              <fieldset>
+                <legend>Rules</legend>
+                <div class="checks">
+                  <label><input type="checkbox" id="f-restricted" value="restricted" checked> Restricted list</label>
+                  <label><input type="checkbox" id="f-no_preclearance" value="no_preclearance" checked> Missing pre-clearance</label>
+                  <label><input type="checkbox" id="f-blackout" value="blackout" checked> Blackout, 7 days</label>
+                </div>
+              </fieldset>
+            </div>
+            <div class="stats">
+              <div class="kpi"><div class="label">Analyst hours for this test</div><b id="k-hours">–</b>
+                <div class="meter"><div><span>Engine</span><i><s id="m-eh"></s></i><em id="v-eh"></em></div><div><span>Sample</span><i><s id="m-mh"></s></i><em id="v-mh"></em></div></div></div>
+              <div class="kpi"><div class="label">True exceptions caught</div><b id="k-caught">–</b>
+                <div class="meter"><div><span>Engine</span><i><s id="m-ec"></s></i><em id="v-ec"></em></div><div><span>Sample</span><i><s id="m-mc"></s></i><em id="v-mc"></em></div></div></div>
+              <div class="kpi"><div class="label">Flags to review</div><b id="k-flags">–</b><div class="sub" id="n-flags"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-bar">Exception queue <span>internal</span></div>
+          <div class="panel-body">
+            <div class="list-head"><h2 id="q-title">Exception queue</h2><p id="q-progress"></p></div>
+            <div class="table-wrap">
+              <table class="q">
+                <thead><tr><th>Trade</th><th class="hide-sm">Person</th><th>Why flagged</th><th>Drafted explanation</th><th class="hide-sm">Answer key</th><th>Decision</th></tr></thead>
+                <tbody id="rows"></tbody>
+              </table>
+              <p class="empty" id="empty" hidden></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-bar">Check the numbers <span>source</span></div>
+          <div class="panel-body verify">
+            <p>The sample trades are in the CSV files; these SQL queries produce the queue and the totals.</p>
+            <ul>
+              <li><a href="https://github.com/Aditya2705gupta/kroll-spot-personal-trading-exceptions-faster/blob/main/sql/queries.sql#L5-L65" target="_blank" rel="noopener">Exception queue SQL</a> (the three rules, the anomaly join and the drafted line)</li>
+              <li><a href="https://github.com/Aditya2705gupta/kroll-spot-personal-trading-exceptions-faster/blob/main/sql/queries.sql#L67-L80" target="_blank" rel="noopener">Test summary SQL</a> (trades in the quarter, the every-4th-trade sample and what it catches)</li>
+              <li><a href="https://github.com/Aditya2705gupta/kroll-spot-personal-trading-exceptions-faster/blob/main/sql/queries.sql#L85-L110" target="_blank" rel="noopener">Precision by rule SQL</a> and <a href="https://github.com/Aditya2705gupta/kroll-spot-personal-trading-exceptions-faster/blob/main/sql/queries.sql#L112-L127" target="_blank" rel="noopener">blackout pattern SQL</a></li>
+              <li><a href="https://github.com/Aditya2705gupta/kroll-spot-personal-trading-exceptions-faster/blob/main/data/trades.csv" target="_blank" rel="noopener">data/trades.csv</a>, <a href="https://github.com/Aditya2705gupta/kroll-spot-personal-trading-exceptions-faster/blob/main/data/restricted_list.csv" target="_blank" rel="noopener">data/restricted_list.csv</a>, <a href="https://github.com/Aditya2705gupta/kroll-spot-personal-trading-exceptions-faster/blob/main/data/preclearances.csv" target="_blank" rel="noopener">data/preclearances.csv</a>, <a href="https://github.com/Aditya2705gupta/kroll-spot-personal-trading-exceptions-faster/blob/main/data/fund_trades.csv" target="_blank" rel="noopener">data/fund_trades.csv</a>, <a href="https://github.com/Aditya2705gupta/kroll-spot-personal-trading-exceptions-faster/blob/main/data/anomaly_scores.csv" target="_blank" rel="noopener">data/anomaly_scores.csv</a>, <a href="https://github.com/Aditya2705gupta/kroll-spot-personal-trading-exceptions-faster/blob/main/data/review_labels.csv" target="_blank" rel="noopener">data/review_labels.csv</a> (the answer key) and <a href="https://github.com/Aditya2705gupta/kroll-spot-personal-trading-exceptions-faster/blob/main/data/assumptions.csv" target="_blank" rel="noopener">data/assumptions.csv</a> (minutes per task)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <dialog id="intro" aria-labelledby="intro-title">
-    <h2 id="intro-title" style="margin:0 0 4px;font-size:18px">Spot personal-trading exceptions faster in Kroll's compliance testing for fund clients</h2>
+    <h2 id="intro-title" style="margin:0 0 4px;font-size:18px">Test every trade, then review only the flags</h2>
     <dl id="intro-body"></dl>
-    <form method="dialog" style="margin-top:16px"><button class="btn btn-blue">Try it</button></form>
+    <form method="dialog" style="margin-top:16px"><button class="btn btn-accent">Try it</button></form>
   </dialog>
   <script>
     // Intro dialog from project.json (copied next to this page by check.sh); shown once per browser.
     const intro = document.getElementById("intro");
     fetch("project.json").then((r) => r.json()).then(({ intro: i }) => {
       const rows = [["The problem", i.problem], ["Evidence", i.evidence], ["What this does", i.solution], ["Try first", i.tryFirst]];
-      document.getElementById("intro-body").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd></dd>`).join("");
+      document.getElementById("intro-body").innerHTML = rows.map(() => "<dt></dt><dd></dd>").join("");
+      document.querySelectorAll("#intro-body dt").forEach((dt, n) => (dt.textContent = rows[n][0]));
       document.querySelectorAll("#intro-body dd").forEach((dd, n) => (dd.textContent = rows[n][1]));
-      if (!localStorage.getItem("introSeen")) { intro.showModal(); localStorage.setItem("introSeen", "1"); }
+      if (!navigator.webdriver && !localStorage.getItem("introSeen")) { intro.showModal(); localStorage.setItem("introSeen", "1"); }
     }).catch(() => {});
     document.getElementById("about").onclick = () => intro.showModal();
 
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const TYPE = { restricted: "Restricted list", no_preclearance: "No pre-clearance", blackout: "Blackout window", pre_deal_timing: "Unusual timing" };
+    const CODE = { restricted: "RL-01", no_preclearance: "PC-02", blackout: "BW-03" };
+    const RULE = { restricted: ["Restricted list", "red"], no_preclearance: ["No pre-clearance", "amber"], blackout: ["Blackout", "amber"] };
+    const day = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    let Q = [], T = null, A = {};
+
+    // Same formula as analysis.py hours(): minutes per task come from data/assumptions.csv.
+    function hours(sample, found, flags, confirmed) {
+      const manual = A.manual_setup_h + sample * A.manual_min_per_trade / 60 + found * A.manual_min_per_note / 60 + A.report_h;
+      const engine = A.engine_setup_h + flags * A.engine_min_per_flag / 60 + confirmed * A.engine_min_per_note / 60 + A.report_h;
+      return [Math.round(manual * 10) / 10, Math.round(engine * 10) / 10];
+    }
+    const inSample = (r) => +r.trade_id.slice(1) % A.sample_every_nth === 0 && r.true_exception && r.exception_type !== "pre_deal_timing";
+    function flagged(top, rules) {
+      return Q.filter((r) => r.rules.split(",").some((x) => rules.includes(x)) || (top > 0 && r.anomaly_pct >= +(1 - top / 100).toFixed(4)));
+    }
+
+    // ---- Client view: the compliance officer's portal. ----
+    let mode = "new", s = 0, sel = 0;
+    const accepted = new Set();
+    const caught = () => flagged(2, ["restricted", "no_preclearance", "blackout"]).filter((r) => r.true_exception);
+    const sampled = () => Q.filter(inSample);
+    function render() {
+      const list = mode === "new" ? caught() : sampled();
+      let html = "";
+      if (s === 0 && mode === "new") {
+        html = `<div class="kcard"><span class="kpill done">Complete</span><h3>Q3 2026 personal-trading test</h3>
+          <p>Every trade tested: ${T.trades.toLocaleString("en-IN")} trades by ${T.traders} people</p>
+          <div class="kbig">${list.length} exceptions</div><p>Each one confirmed by your Kroll analyst, with a one-line explanation for your exam file.</p>
+          <button class="kbtn pulse" id="p-open">Open test results</button></div>`;
+      } else if (s === 0) {
+        html = `<div class="kcard"><span class="kpill wait">In progress</span><h3>Q3 2026 personal-trading test</h3>
+          <p>Kroll is checking a sample: every ${A.sample_every_nth}th trade, ${T.manual_sample} of ${T.trades.toLocaleString("en-IN")}</p>
+          <button class="kbtn pulse" id="p-open">See results so far</button></div>`;
+      } else if (s === 1 && mode === "new") {
+        html = `<button class="kback" id="p-back">Back</button><div class="kcard"><h3>${list.length} exceptions in Q3</h3><p>${accepted.size} of ${list.length} accepted</p></div>
+          <ul class="exlist">${list.map((r, i) => `<li><button class="ex${accepted.has(r.trade_id) ? " ok" : ""}" data-i="${i}"${i === 0 ? ' id="p-ex0"' : ""}>
+            <span class="top"><span>${esc(r.ticker)}, ${day(r.trade_date)}</span><span class="ktype">${TYPE[r.exception_type]}</span></span>
+            <span class="line">${esc(r.draft)}</span></button></li>`).join("")}</ul>`;
+      } else if (s === 1) {
+        html = `<button class="kback" id="p-back">Back</button><div class="kcard"><h3>${list.length} exceptions found so far</h3><p>From the sampled trades only</p></div>
+          <div class="knote">Explanations arrive with the final report. Trades outside the sample are not tested.</div>
+          <ul class="exlist">${list.map((r) => `<li><div class="ex"><span class="top"><span>${esc(r.trade_id)}</span><span class="ktype code">${CODE[r.exception_type]}</span></span></div></li>`).join("")}</ul>`;
+      } else {
+        const r = list[sel];
+        const ok = accepted.has(r.trade_id);
+        html = `<button class="kback" id="p-back">Back to the list</button><div class="kcard"><span class="ktype" style="justify-self:start">${TYPE[r.exception_type]}</span>
+          <h3>${esc(r.ticker)}, ${r.side} on ${day(r.trade_date)}</h3><p>${esc(r.draft)}</p>
+          <div class="kfacts"><div><span>Employee</span><span>${r.employee_id}, ${esc(r.dept)}</span></div><div><span>Trade</span><span>${r.trade_id}, ${r.trade_time}</span></div>
+          <div><span>Value</span><span>$${Math.round(r.notional).toLocaleString("en-US")}</span></div><div><span>Reviewed by</span><span>Your Kroll analyst</span></div></div></div>
+          ${ok ? `<div class="kok">Explanation accepted and added to your exam file.</div>`
+               : `<button class="kbtn pulse" id="p-accept">Accept explanation</button><button class="kbtn ghost" id="p-ask">Ask Kroll a question</button>`}`;
+      }
+      $("screen").innerHTML = html;
+      $("screen").parentElement.scrollTop = 0;
+      if ($("p-open")) $("p-open").onclick = () => { s = 1; track("step_done", { step: "open_results", mode }); render(); };
+      if ($("p-back")) $("p-back").onclick = () => { s = s === 2 ? 1 : 0; render(); };
+      document.querySelectorAll("#screen button.ex").forEach((b) => (b.onclick = () => { sel = +b.dataset.i; s = 2; track("step_done", { step: "open_exception" }); render(); }));
+      if ($("p-accept")) $("p-accept").onclick = () => { accepted.add(list[sel].trade_id); track("feature_used", { feature: "accept_explanation" }); render(); };
+      if ($("p-ask")) $("p-ask").onclick = () => { $("p-ask").textContent = "Message thread opens here (not part of this mock)"; };
+      const tip = mode === "today"
+        ? (s === 0 ? "This is the portal today. Tap \"See results so far\" in the phone." : "Bare codes from a quarter of the trades. Now flip the switch above to the Kroll team view to see how the flags are made.")
+        : s === 0 ? "You are the fund's compliance officer. Tap \"Open test results\" in the phone."
+        : s === 1 ? (accepted.size ? "Accepted. Now tap \"Today\" above to see the same quarter in today's portal." : "Every exception has one line you can hand an SEC examiner. Tap the first one.")
+        : accepted.size ? "Tap \"Back to the list\", or tap \"Today\" above to compare." : "Read the explanation, then tap \"Accept explanation\".";
+      $("howto").innerHTML = "<b>How to try it</b>";
+      $("howto").append(tip);
+    }
+    function restart() { s = 0; sel = 0; accepted.clear(); render(); }
+    document.querySelectorAll("input[name=mode]").forEach((r) => (r.onchange = () => { mode = r.value; track("step_done", { step: `mode_${mode}` }); s = 0; render(); }));
+
+    // ---- One switch between the client view (default) and the Kroll team view. ----
+    function showView(which) {
+      const team = which === "team";
+      $("cust").hidden = team; $("team").hidden = !team;
+      $("viewtoggle").setAttribute("aria-checked", team);
+      document.querySelector(".side-c").classList.toggle("on", !team);
+      document.querySelector(".side-t").classList.toggle("on", team);
+      $("live-hint").textContent = team ? "Move the anomaly slider or turn a rule off: the flags, hours and catch rate recompute." : "The fund's compliance officer opens the Q3 test results.";
+      track("feature_used", { feature: "switch_view", view: which });
+    }
+    $("viewtoggle").onclick = () => showView($("team").hidden ? "team" : "cust");
+    document.querySelectorAll(".viewswitch .side").forEach((e) => (e.onclick = () => showView(e.dataset.view)));
+    if (location.hash === "#team") showView("team");
+
+    function setTheme(dark) {
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      $("themetoggle").setAttribute("aria-checked", dark);
+      localStorage.setItem("theme", dark ? "dark" : "light");
+    }
+    $("themetoggle").onclick = () => setTheme(document.documentElement.dataset.theme !== "dark");
+    setTheme(document.documentElement.dataset.theme === "dark");
+
+    // ---- Team view: the analyst's queue. Every number recomputes from flag_queue and assumptions. ----
+    const decision = {};
+    const rulesOn = () => [...document.querySelectorAll(".checks input:checked")].map((c) => c.value);
+    function team() {
+      const top = +$("top-range").value;
+      $("top-v").textContent = top;
+      const f = flagged(top, rulesOn());
+      const conf = f.filter((r) => r.true_exception).length;
+      const found = sampled().length;
+      const [mh, eh] = hours(T.manual_sample, found, f.length, conf);
+      const maxH = Math.max(mh, eh);
+      $("k-hours").textContent = `${eh} h`;
+      $("v-eh").textContent = `${eh} h`; $("v-mh").textContent = `${mh} h`;
+      $("m-eh").style.width = `${(100 * eh) / maxH}%`; $("m-mh").style.width = `${(100 * mh) / maxH}%`;
+      $("k-caught").textContent = `${conf} of ${T.true_exceptions}`;
+      $("v-ec").textContent = conf; $("v-mc").textContent = found;
+      $("m-ec").style.width = `${(100 * conf) / T.true_exceptions}%`; $("m-mc").style.width = `${(100 * found) / T.true_exceptions}%`;
+      $("k-flags").textContent = f.length;
+      $("n-flags").textContent = f.length ? `${Math.round((100 * conf) / f.length)}% turn out to be true exceptions` : "Nothing to review";
+      const done = f.filter((r) => decision[r.trade_id]).length;
+      $("q-title").textContent = `${f.length} flags`;
+      $("q-progress").textContent = `${done} of ${f.length} reviewed`;
+      $("rows").innerHTML = f.map((r) => {
+        const why = r.rules.split(",").filter(Boolean).map((x) => `<span class="badge ${RULE[x][1]}">${RULE[x][0]}</span>`).join("")
+          + (r.anomaly_pct >= +(1 - top / 100).toFixed(4) && top > 0 ? `<span class="badge">Anomaly, top ${Math.max(0.1, Math.round((1 - r.anomaly_pct) * 1000) / 10)}%</span>` : "");
+        const d = decision[r.trade_id];
+        const act = d ? `<span class="badge ${d === "Confirmed" ? "green" : ""}">${d}</span>`
+          : `<div class="acts"><button class="btn btn-sm btn-accent confirm" data-id="${r.trade_id}">Confirm</button><button class="btn btn-sm clear" data-id="${r.trade_id}">Clear</button></div>`;
+        return `<tr><td>${r.trade_id}<div class="sub">${day(r.trade_date)}</div></td><td class="hide-sm">${r.employee_id}<div class="sub">${esc(r.dept)}</div></td>
+          <td>${why}</td><td>${esc(r.draft)}</td><td class="hide-sm sub">${r.true_exception ? "Exception" : "Clear"}</td><td>${act}</td></tr>`;
+      }).join("");
+      $("empty").hidden = f.length > 0;
+      $("empty").textContent = "No flags. Turn a rule back on or move the anomaly slider to the right.";
+      document.querySelectorAll("#rows button").forEach((b) => (b.onclick = () => {
+        decision[b.dataset.id] = b.classList.contains("confirm") ? "Confirmed" : "Cleared";
+        track("feature_used", { feature: "review_flag", decision: decision[b.dataset.id] });
+        team();
+      }));
+    }
+    $("top-range").addEventListener("input", team);
+    $("top-range").addEventListener("change", () => track("step_done", { step: "anomaly_sensitivity", top: +$("top-range").value }));
+    document.querySelectorAll(".checks input").forEach((c) => c.addEventListener("change", () => { team(); track("step_done", { step: "rule_toggled", rule: c.value, on: c.checked }); }));
+
+    loadData().then((d) => {
+      Q = d.views.flag_queue;
+      T = d.views.test_summary[0];
+      d.views.assumptions.forEach((a) => (A[a.name] = +a.value));
+      const eng = caught().length, found = sampled().length;
+      const f2 = flagged(2, ["restricted", "no_preclearance", "blackout"]);
+      const [mh, eh] = hours(T.manual_sample, found, f2.length, eng);
+      $("h-hours").textContent = `${mh} → ${eh}`;
+      $("h-sub").textContent = `and ${eng} of ${T.true_exceptions} true exceptions caught, against ${found} by checking every ${A.sample_every_nth}th trade (synthetic)`;
+      $("f-missed").textContent = `${T.true_exceptions - found} of ${T.true_exceptions} exceptions missed`;
+      $("flow-note").textContent = `Synthetic quarter: ${T.trades.toLocaleString("en-IN")} trades by ${T.traders} people at one made-up fund. Minutes per task are assumptions.`;
+      $("compare").innerHTML = [["Trades tested", T.manual_sample, T.trades], ["True exceptions found", found, eng],
+        ["Analyst hours", mh, eh]]
+        .map(([k, a, b]) => `<tr><td>${k}</td><td class="n">${a.toLocaleString("en-IN")}</td><td class="n win">${b.toLocaleString("en-IN")}</td></tr>`).join("");
+      $("src-note").textContent = `Synthetic, not Kroll or client data: ${T.trades.toLocaleString("en-IN")} trades by ${T.traders} employees of one made-up fund in Q3 2026, ${T.true_exceptions} of them planted exceptions (the answer key). Minutes per task and the sample rate are my assumptions.`;
+      if (d.fetched_at) $("updated").textContent = `Data last updated ${new Date(d.fetched_at.slice(0, 10) + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+      render();
+      team();
+    }).catch(() => {
+      $("screen").innerHTML = '<div class="knote">Could not load the test data. Reload the page; if it keeps failing, run ./check.sh to rebuild data.json.</div>';
+    });
   </script>
   <script src="guide.js"></script>
   <script>
-    // Step-by-step guide ("Prototype page layout" item 8 in build_project.md): one step per tap of the main
-    // journey, then the view switch and "Check the numbers". See the top of guide.js for the step format.
+    // ---- Guide: one step at a time, it rings the next thing to tap and moves on when the visitor does it. ----
     Guide.init({
-      reset: () => {},
-      steps: [],
+      reset: () => { showView("cust"); $("m-new").checked = true; mode = "new"; restart();
+        $("top-range").value = 2; document.querySelectorAll(".checks input").forEach((c) => (c.checked = true));
+        Object.keys(decision).forEach((k) => delete decision[k]); if (T) team(); },
+      steps: [
+        { el: "#p-open", text: "Tap \"Open test results\" in the phone", why: "The compliance officer sees the whole quarter tested, not a sample.", done: () => mode === "new" && s >= 1 },
+        { el: "#p-ex0", text: "Tap the first exception", why: "Each exception carries a one-line explanation the analyst confirmed.", done: () => mode === "new" && s === 2 },
+        { el: "#p-accept", text: "Tap \"Accept explanation\"", why: "The line goes straight into the fund's exam file.", done: () => accepted.size > 0 },
+        { el: "label[for=m-today]", text: "Now tap \"Today\" to compare", why: "The same quarter as the portal shows it today.", done: () => mode === "today" },
+        { el: "#p-open", text: "Tap \"See results so far\"", why: "Bare codes from every 4th trade; the rest is never tested.", done: () => mode === "today" && s >= 1 },
+        { el: "#viewtoggle", text: "Flip this switch to the Kroll team view", why: "The analyst's side: the exception queue and what it costs.", done: () => !$("team").hidden },
+        { el: "#top-range", text: "Drag the anomaly slider", why: "More anomaly flags catch more unusual-timing trades but add review time.", done: () => +$("top-range").value !== 2 },
+        { el: "#f-blackout", text: "Turn off the \"Blackout, 7 days\" rule", why: "It is the noisiest rule: see how many flags and exceptions it accounts for.", done: () => !$("f-blackout").checked },
+        { el: "#rows .confirm", text: "Tap \"Confirm\" on the first flag", why: "A person confirms or clears every flag before the client sees it.", done: () => Object.keys(decision).length > 0 },
+        { el: ".verify", text: "Every number links to its SQL and CSV here", why: "That's the whole prototype. Tap \"Guide me\" any time to go again.", finish: true },
+      ],
     });
   </script>
 </body>

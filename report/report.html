@@ -2,28 +2,105 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Spot personal-trading exceptions faster in Kroll's compliance testing for fund clients</title>
+  <title>A quarterly personal-trading test in 12 analyst hours instead of 33</title>
   <style>
-    @page { margin: 18mm; }
-    body { font: 11pt/1.5 Georgia, serif; color: #222; max-width: 680px; margin: 0 auto; }
-    h1 { font-size: 22pt; margin: 0 0 4px; }
-    h2 { font: 600 13pt Helvetica, Arial, sans-serif; margin: 24px 0 6px; }
-    .sub, .note { font: 9pt Helvetica, Arial, sans-serif; color: #666; }
-    table { border-collapse: collapse; width: 100%; font: 9.5pt Helvetica, Arial, sans-serif; }
-    th, td { border-bottom: 1px solid #ddd; padding: 5px 8px; text-align: left; }
+    @page { size: A4; margin: 18mm; }
+    body { font: 10.5pt/1.5 Helvetica, Arial, sans-serif; color: #1b2533; max-width: 680px; margin: 0 auto; }
+    h1 { font-size: 21pt; line-height: 1.2; margin: 0 0 6px; font-weight: 600; }
+    h2 { font-size: 13pt; margin: 22px 0 6px; font-weight: 600; color: #14487f; }
+    p { margin: 0 0 8px; }
+    .sub, .note { font-size: 9pt; color: #5b6676; }
+    .big { font-size: 26pt; color: #14487f; margin: 14px 0 2px; font-variant-numeric: tabular-nums; }
+    table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 6px 0 10px; }
+    th, td { border-bottom: 1px solid #dde2e8; padding: 5px 8px; text-align: left; }
+    th { color: #5b6676; font-weight: 600; }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
     img { max-width: 100%; }
+    .page { page-break-before: always; }
+    ul { margin: 0 0 8px; padding-left: 18px; }
   </style>
 </head>
 <body>
-  <h1>Spot personal-trading exceptions faster in Kroll's compliance testing for fund clients</h1>
-  <p class="sub">An independent project on Kroll by Aditya Gupta, NSUT. Synthetic data.</p>
-  <h2>Problem</h2><p>REPLACE: problem and public evidence.</p>
-  <h2>The customer</h2><p>REPLACE: who feels it, where in their journey, real quotes.</p>
-  <h2>Product thinking</h2><p>REPLACE: why this first, success and guardrail metrics, smallest version, trade-off.</p>
-  <h2>Approach</h2><p>REPLACE: data, SQL, model, prototype.</p>
-  <h2>Findings</h2><p>REPLACE: numbers from the code, with a table or chart.</p>
-  <h2>Recommendation</h2><p>REPLACE: what to change, who owns it, expected impact, how to test it.</p>
-  <h2>How I used AI</h2><p>REPLACE: what Claude generated, what was checked by hand, one correction.</p>
-  <p class="note">Not affiliated with or endorsed by Kroll.</p>
+  <h1>A quarterly personal-trading test in 12 analyst hours instead of 33</h1>
+  <p class="sub">An independent project on Kroll by Aditya Gupta, B.Tech, NSUT. Synthetic data: findings are illustrative, not Kroll's or any client's numbers. Not affiliated with or endorsed by Kroll.</p>
+
+  <p class="big">33.4 h → 12.3 h</p>
+  <p>Analyst hours for one fund client's quarterly personal-trading test: checking every 4th trade by hand against an engine that tests every trade and has a person confirm each flag. The engine caught 31 of 33 planted exceptions; the sample caught 7. One synthetic client, Q3 2026; minutes per task are my assumptions.</p>
+
+  <h2>The question</h2>
+  <p>Kroll's Mumbai Compliance Consulting analysts support SEC compliance work for hedge funds, PE funds and broker-dealers, including personal-trading monitoring, and the posting asks them to "analyze large data sets and identify trends, exceptions, and potential compliance risks" (<a href="https://careers.kroll.com/en/job/mumbai/analyst-compliance-consulting/21015423">Kroll careers, job 21015423</a>). The same posting names the platforms the data comes from: StarCompliance, Comply, Schwab Compliance Technologies, Global Relay, Smarsh and MyComplianceOffice.</p>
+  <p>The question I answer: <b>how many analyst hours does one client's quarterly personal-trading test take, and how many true exceptions does it catch, if rules and an anomaly flag test every trade instead of a hand-checked sample?</b></p>
+
+  <h2>Who it is for</h2>
+  <ul>
+    <li><b>The Kroll analyst</b> who receives the client's platform exports and has to find the exceptions.</li>
+    <li><b>The fund's chief compliance officer</b>, who has to explain each exception before an SEC examination and wants a reason, not a code.</li>
+  </ul>
+  <p class="note">There are no public client reviews of Kroll's compliance services (RESEARCH.md found none), so I quote none. The customer journey comes from the job posting.</p>
+
+  <h2>The data</h2>
+  <p>Employee trades, pre-clearances and restricted lists are private, and the closest public analog (SEC Form 4 filings) blocked this scraper in robots.txt, so the data is synthetic, generated with a fixed seed and shaped to the testing areas the posting names.</p>
+  <table>
+    <tr><th>Table</th><th>What it holds</th><th class="n">Rows</th></tr>
+    <tr><td>trades</td><td>Employee trades, Apr–Sep 2026 (Q3 is the test quarter)</td><td class="n">3,003</td></tr>
+    <tr><td>employees</td><td>Department and whether the person is an access person</td><td class="n">220</td></tr>
+    <tr><td>preclearances</td><td>Approved pre-clearance requests with a 2-day validity</td><td class="n">1,131</td></tr>
+    <tr><td>restricted_list</td><td>Names added and removed, with the reason</td><td class="n">14</td></tr>
+    <tr><td>fund_trades</td><td>The fund's own orders, for the blackout rule</td><td class="n">110</td></tr>
+    <tr><td>review_labels</td><td>The answer key: 33 planted Q3 exceptions</td><td class="n">33</td></tr>
+  </table>
+
+  <div class="page"></div>
+  <h2>Method</h2>
+  <ul>
+    <li><b>Rules engine</b>, written twice (pandas in <code>rules.py</code>, Postgres in <code>flag_queue</code>) and tested to flag the same trades: a trade in a restricted name; an access person's equity or bond trade with no pre-clearance covering the date and side; a trade within 7 days of a fund trade in the same name.</li>
+    <li><b>Anomaly flag</b> (<code>model.py</code>): an IsolationForest on five timing features (minutes outside market hours, size against the person's usual trade, first trade in the name, days to the nearest fund trade, days before the name joined the restricted list). Fit on Q2, scored on Q3. Baseline: flag the person's largest trades.</li>
+    <li><b>Drafted explanation</b>: SQL fills one line per flag from the flag's own facts, for example <i>"E150 bought 109 EQ018 on 8 Jul: no pre-clearance on file; EQ018 was on the restricted list (added 30 Apr 2026, deal team)."</i> The analyst edits it before it reaches the client.</li>
+    <li><b>Hours</b> (<code>analysis.py</code>): manual = 3 h setup + 4 min per sampled trade + 20 min per exception write-up + 3 h report. Engine = 1 h setup + 5 min per flag + 5 min per drafted line + 3 h report. All assumptions, kept in <code>data/assumptions.csv</code>.</li>
+  </ul>
+
+  <h2>Findings</h2>
+  <img src="chart.png" alt="Bar charts: analyst hours 33.4 manual against 12.3 engine; true exceptions caught 7 manual against 31 engine">
+  <table>
+    <tr><th>Flag</th><th class="n">Flags</th><th class="n">Confirmed</th><th class="n">Precision</th><th class="n">Caught by this flag only</th></tr>
+    <tr><td>Missing pre-clearance</td><td class="n">19</td><td class="n">19</td><td class="n">100%</td><td class="n">13</td></tr>
+    <tr><td>Restricted list</td><td class="n">6</td><td class="n">6</td><td class="n">100%</td><td class="n">0</td></tr>
+    <tr><td>Blackout, 7 days</td><td class="n">30</td><td class="n">8</td><td class="n">26.7%</td><td class="n">6</td></tr>
+    <tr><td>Anomaly, top 2% of trades</td><td class="n">31</td><td class="n">6</td><td class="n">19.4%</td><td class="n">4</td></tr>
+  </table>
+  <ol>
+    <li><b>Testing every trade catches 31 of 33 exceptions; the 1-in-4 sample catches 7.</b> The sample checks 376 of 1,505 trades and can only find what falls inside it.</li>
+    <li><b>The engine needs 68 flags reviewed, and 45.6% of them are true exceptions.</b> At 5 minutes a flag that is about 5.7 hours of review, against 25 hours of checking sampled trades by hand.</li>
+    <li><b>The blackout rule is the noise.</b> 22 of its 30 flags are cleared. Of the 11 same-side trades placed before a fund trade, 7 are real; of the 19 trades on the opposite side or after the fund, 1 is.</li>
+    <li><b>The anomaly flag finds what no rule sees.</b> Four large first trades placed days before the name was restricted are caught only by it. At the same 31 flags, the size-only baseline finds 3 of the 6 pre-deal trades and the model 4; at the top 5% the model finds all 6, the baseline still 3.</li>
+  </ol>
+
+  <div class="page"></div>
+  <h2>Recommendation</h2>
+  <ol>
+    <li><b>Run the three rules on the full population of every client's export before any sampling.</b> Owner: the Mumbai Compliance Consulting team lead. Expected impact in this sample: about 21 analyst hours saved per client quarter (₹21,100 at an assumed ₹1,000 an hour) and 4x the exceptions found. Test: shadow mode for one quarter on 2–3 clients, the analyst runs the usual sample and the engine side by side and compares hours and exceptions found.</li>
+    <li><b>Split the blackout rule in two</b>: same side before the fund trade goes to the queue; opposite side or after goes to a weekly digest. In this sample that removes 19 flags (about 1.6 review hours) and loses 1 confirmed exception. Owner: the engagement manager who signs off the test plan with the client's CCO. Test: compare digest items against the queue for two quarters before switching.</li>
+    <li><b>Keep the anomaly flag at the top 2% and label it "review"</b>, never "exception". Precision matters more than recall here: every flag costs analyst time and a wrong flag sent to a client costs trust. Owner: the analyst confirming flags. Test: track what share of anomaly flags the analyst confirms each quarter; move the slider only if that share stays above about 1 in 5.</li>
+  </ol>
+
+  <h2>Product thinking</h2>
+  <ul>
+    <li><b>Why personal trading first</b>: it is rules-based and high-volume, so it is the easiest compliance test to semi-automate credibly. Gifts and entertainment and e-communications review need judgement on text and come later.</li>
+    <li><b>Success metric</b>: analyst hours per client quarterly test. <b>Guardrail</b>: true exceptions caught against the manual sample in shadow mode; the engine must never find fewer.</li>
+    <li><b>Smallest version</b>: three rules, one anomaly flag, a queue where a person confirms or clears every flag, and a drafted line per exception. No auto-sending to clients.</li>
+    <li><b>Trade-off</b>: testing the full population surfaces borderline flags the sample never saw. I chose a strict anomaly cutoff and a human on every flag over higher recall.</li>
+  </ul>
+
+  <h2>Limitations</h2>
+  <ul>
+    <li>Synthetic data: the exceptions were planted, so the catch rates show the method works on cases I designed. Real exports will be messier (ticker mapping, share classes, late pre-clearance records).</li>
+    <li>The hours are an estimate from assumed minutes per task, not timed work.</li>
+    <li>One client and one quarter; the anomaly model has six pre-deal cases to find, too few to quote a stable precision.</li>
+    <li>The explanation is a template filled from facts, not a language model; it is accurate by construction but plain.</li>
+  </ul>
+
+  <h2>How I used AI</h2>
+  <p>Claude wrote the first versions of the generator, the SQL, the model and the page. I checked the rule logic against three small hand-built scenarios (a name removed mid-quarter, exempt products and non-access staff, the 7-day edge) and a test that the SQL and pandas engines agree. One correction: the first drafted lines said "0 days before a fund buy" and "1 days before"; I changed the SQL to say "same day as" and to pluralise correctly.</p>
+  <p class="note">Every number in this report comes from <code>analysis.py</code> and the queries in <code>sql/queries.sql</code> run on Neon Postgres.</p>
 </body>
 </html>

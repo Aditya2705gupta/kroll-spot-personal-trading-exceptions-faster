@@ -1,23 +1,20 @@
 {
-  "track": "REPLACE: product or data",
+  "track": "data",
   "teardown": "phone",
   "dataSource": {
-    "kind": "REPLACE: live, api, kaggle or synthetic",
+    "kind": "synthetic",
     "urls": [],
-    "why": ""
+    "why": "Employee trades, pre-clearances and restricted lists at fund clients are private, and the closest public analog (SEC Form 4 insider filings) returns 403 on robots.txt for this scraper, so the data is synthetic."
   },
-  "title": "REPLACE: the outcome, not the tool",
-  "summary": "REPLACE: 2–3 sentences: the problem, what was built, the headline result",
-  "pitch": "REPLACE: one or two lines for the LinkedIn message, 40 words max",
-  "headlineMetric": "REPLACE: the one number, e.g. median refund wait 3.1 → 1.4 days",
-  "skills": [
-    "SQL",
-    "Python"
-  ],
+  "title": "A quarterly personal-trading test in 12 analyst hours instead of 33",
+  "summary": "Kroll's Mumbai compliance analysts hunt for personal-trading exceptions in fund clients' platform exports. I built a SQL and Python rules engine plus an anomaly flag on trade timing that tests every trade and drafts a one-line explanation per flag. On one synthetic client quarter it caught 31 of 33 planted exceptions in an estimated 12.3 analyst hours; checking every 4th trade by hand caught 7 in 33.4 hours.",
+  "pitch": "I built an exception screen for quarterly personal-trading tests: three rules and an anomaly flag test every trade. On synthetic data it caught 31 of 33 exceptions in about 12 analyst hours; a 1-in-4 sample caught 7 in 33.",
+  "headlineMetric": "Analyst hours per client quarterly personal-trading test: 33.4 h (every 4th trade checked by hand) → 12.3 h (engine, every flag confirmed by a person), synthetic data and assumed minutes per task",
+  "skills": ["SQL", "Python", "Machine learning", "Tableau", "Business analysis"],
   "intro": {
-    "problem": "REPLACE: what is broken today, one sentence",
-    "evidence": "REPLACE: the public evidence, one sentence",
-    "solution": "REPLACE: what this prototype does, one sentence",
-    "tryFirst": "REPLACE: the first thing to click or change"
+    "problem": "A compliance analyst tests a fund's personal trades for Code of Ethics breaches by hand, so only a sample gets checked and the client's compliance officer gets bare exception codes.",
+    "evidence": "Kroll's Mumbai Analyst, Compliance Consulting posting asks analysts to analyze large data sets and identify exceptions for SEC compliance work, including personal-trading monitoring.",
+    "solution": "Three rules (restricted list, missing pre-clearance, 7-day blackout) and an anomaly flag test every trade in the quarter; an analyst confirms each flag and its drafted one-line explanation. All data is synthetic.",
+    "tryFirst": "Tap \"Open test results\" in the phone, open the first exception and accept it. Then switch to the Kroll team view and turn off the blackout rule."
   }
 }

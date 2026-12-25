@@ -1,0 +1,10 @@
+name,value,note
+sample_every_nth,4,manual test: every 4th trade is checked by hand
+manual_setup_h,3,manual: pull and clean the platform exports
+manual_min_per_trade,4,"manual: look up pre-clearance, restricted list and fund blotter for one trade"
+manual_min_per_note,20,manual: write up one exception from scratch
+engine_setup_h,1,engine: load the same exports and run the rules
+engine_min_per_flag,5,engine: an analyst confirms or clears one flag
+engine_min_per_note,5,engine: edit the drafted one-line explanation
+report_h,3,both: assemble the testing report
+cost_per_hour_inr,1000,assumed loaded cost of one analyst hour in Mumbai

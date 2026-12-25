@@ -1,0 +1,10 @@
+pandas
+numpy
+scikit-learn
+matplotlib
+jupyter
+pytest
+sqlalchemy
+psycopg[binary]
+requests
+beautifulsoup4

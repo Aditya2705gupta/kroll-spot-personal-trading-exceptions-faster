@@ -1,0 +1,18 @@
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+.vercel/
+.env*
+.DS_Store
+
+# runner bookkeeping and Claude build instructions: local only
+.hub-project-id
+CLAUDE.md
+RESEARCH.md
+.check/
+
+# raw phone screens can show personal details; cropped copies go in report/screens/
+research/screens/
+data/raw/
+.deploy/
